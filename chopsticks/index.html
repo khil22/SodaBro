@@ -279,10 +279,10 @@ const STICKS=[
  {id:'neon',name:'Neon',c:['#ffffff','#7fe7ff','#2a8cff'],neon:'#38c8ff',lock:'neon',lockText:'3 perfect snaps in one game'},
 ];
 const DIFFS={
- normal:{id:'normal',name:'Apprentice',jp:'弟子',desc:'A fast fly that hates sudden moves. A guide ring shows your catch zone. Three lives.',speed:1.05,catchR:30,spookR:120,spookV:900,incense:14,lives:3,focusRate:.6,slow:.5,ring:true,mult:1.5,landK:1},
- hard:{id:'hard',name:'Master',jp:'師範',desc:'Lightning fast and skittish, with no guide ring. Stillness is everything. Three lives.',speed:1.36,catchR:23,spookR:170,spookV:560,incense:10,lives:3,focusRate:.45,slow:.42,ring:false,mult:2.5,landK:.75},
+ normal:{id:'normal',name:'Apprentice',jp:'弟子',desc:'A fast fly that hates sudden moves. A guide ring shows your catch zone. Three lives.',speed:1.2,catchR:30,spookR:120,spookV:900,incense:14,lives:3,focusRate:.6,slow:.5,ring:true,mult:1.5,landK:1},
+ hard:{id:'hard',name:'Master',jp:'師範',desc:'Lightning fast and skittish, with no guide ring. Stillness is everything. Three lives.',speed:1.55,catchR:23,spookR:170,spookV:560,incense:10,lives:3,focusRate:.45,slow:.42,ring:false,mult:2.5,landK:.75},
 };
-const DEMO={speed:.75,landK:1.7};
+const DEMO={speed:1,landK:1};
 const TOD=[
  {name:'Morning Mist',mul:[250,248,242],glow:[255,246,225],ga:.10},
  {name:'Midday Sun',mul:[255,247,230],glow:[255,236,190],ga:.12},
@@ -829,10 +829,9 @@ class Fly{
  rp(m=.13){return{x:rnd(m,1-m)*G.W,y:rnd(m+.07,1-m)*G.H}}
  inPlay(){return this.state!=='escape'&&this.state!=='released'&&this.state!=='caught'&&!this.gone}
  steer(tx,ty,spd,turn,dt){let d=Math.atan2(ty-this.y,tx-this.x)-this.heading;d=Math.atan2(Math.sin(d),Math.cos(d));this.heading+=clamp(d,-turn*dt,turn*dt);this.speed=lerp(this.speed,spd,1-Math.exp(-dt*6));return Math.hypot(tx-this.x,ty-this.y)}
- pick(){const r=Math.random(),lk=this.attract?1:diff().landK;const pl=.13*lk,ph=.2;
-  if(r<pl){this.state='toLand';this.target=this.rp(.16);this.stT=4}
-  else if(r<pl+ph){this.state='hover';this.stT=rnd(.45,1.1)*(this.attract?1:Math.sqrt(lk));this.hx=this.x;this.hy=this.y}
-  else if(r<pl+ph+.36){this.state='dart';this.target=this.rp();this.stT=rnd(.3,.6)}
+ pick(){const r=Math.random(),lk=this.attract?1:diff().landK;const ph=.3;
+  if(r<ph){this.state='hover';this.stT=rnd(.4,.9)*(this.attract?1:Math.sqrt(lk));this.hx=this.x;this.hy=this.y}
+  else if(r<ph+.4){this.state='dart';this.target=this.rp();this.stT=rnd(.3,.6)}
   else{this.state='wander';this.stT=rnd(.7,1.8)}}
  update(dt){
   this.age+=dt;this.stT-=dt;this.spookCD-=dt;if(this.state!=='enter')this.activeT+=dt;this.wing+=dt*(this.z>.1?90:0);
@@ -842,8 +841,6 @@ class Fly{
    case'wander':{this.heading+=(vnoise(this.age*1.5,this.seed)-.5)*10*dt;this.speed=lerp(this.speed,this.base*(.7+.55*vnoise(this.age*.9,this.seed+40)),1-Math.exp(-dt*3));this.keepIn(dt);if(this.stT<=0)this.pick();break}
    case'dart':if(this.steer(this.target.x,this.target.y,this.base*2.7,14,dt)<30||this.stT<=0)this.pick();break;
    case'hover':{this.heading+=dt*9*(this.seed>100?1:-1);this.speed=lerp(this.speed,this.base*.2,1-Math.exp(-dt*8));this.x+=(this.hx-this.x)*dt*3;this.y+=(this.hy-this.y)*dt*3;if(this.stT<=0)this.pick();break}
-   case'toLand':{const d=this.steer(this.target.x,this.target.y,this.base*.85,7,dt);if(d<16){this.state='landed';this.stT=rnd(.9,2.1)*(this.attract?1.5:diff().landK);this.speed=0}else if(this.stT<=0)this.pick();break}
-   case'landed':this.speed=0;if(Math.random()<dt*.7)this.heading+=rnd(-.5,.5);if(this.stT<=0){this.state='dart';this.target=this.rp();this.stT=.5;this.speed=this.base}break;
    case'escape':this.steer(this.ex,this.ey,this.base*3.6,12,dt);if(this.off()||this.age-this.outT>4)this.gone=true;break;
    case'released':this.heading+=Math.sin(this.age*9)*dt*4;this.speed=lerp(this.speed,this.base*3.2,1-Math.exp(-dt*3));if(this.off()||this.age>3.5)this.gone=true;break;
    case'caught':this.speed=0;this.x=G.tipX;this.y=G.tipY;this.heading=G.handAng-Math.PI/2+Math.sin(this.age*40)*.15;break;
@@ -1098,8 +1095,8 @@ function drawPupil(c){
  c.fill();c.restore()}
 function introFly(t){const tip=[MASTER.x+MASTER.tipC[0][0],MASTER.y+MASTER.tipC[0][1]];
  if(t>=4.1)return{x:tip[0],y:tip[1],caught:true};
- const settle=smooth(3.2,4.05,t),amp=lerp(1,.04,settle);
- const ox=(150*Math.sin(t*2.1)+70*Math.sin(t*5.3+1))*amp,oy=(80*Math.sin(t*2.9+.5)+40*Math.cos(t*6.1))*amp;
+ const settle=smooth(3.5,4.08,t),amp=lerp(1,.08,settle);
+ const ox=(150*Math.sin(t*4.2)+70*Math.sin(t*9.7+1))*amp,oy=(80*Math.sin(t*5.6+.5)+40*Math.cos(t*11.3))*amp;
  const drift=1-smooth(0,1.6,t);return{x:tip[0]+ox+260*drift,y:tip[1]+oy-120*drift,caught:false}}
 function startIntro(){
  if(/nointro/i.test(location.search)){setState('title');return}
@@ -1186,11 +1183,6 @@ function step(dtR){
  for(const f of G.away)f.update(dt);G.away=G.away.filter(f=>!f.gone);
  updParticles(dt);for(const s of G.smoke)s.life+=dtR;G.smoke=G.smoke.filter(s=>s.life<s.max);
  G.shake=Math.max(0,G.shake-dtR);G.flash=Math.max(0,G.flash-dtR*2);G.zoom=lerp(G.zoom,1,1-Math.exp(-dtR*5));
- // buzz
- if(AU.ctx){const f=G.state==='playing'?(G.fly||G.away[G.away.length-1]):(G.demo||null);
-  if(f&&!f.gone&&G.state!=='paused'){const air=f.z>.3,prox=1-clamp(Math.hypot(f.x-m.x,f.y-m.y)/(.6*Math.min(G.W,G.H)),0,1),spn=clamp(f.speed/Math.max(1,f.base),0,3);
-   const vol=air?(G.state==='playing'?(.03+.07*prox)*(f.state==='caught'?1.3:1):.025)*f.T.vol:0;const fr=f.T.freq*(.9+.12*spn)*(f.state==='caught'?1.25:1)*(.62+.38*G.timeScale)*(1+(vnoise(G.t*8,f.seed)-.5)*.08);
-   AU.buzz(vol,fr,f.T.filt*(.8+.3*prox),(f.x/G.W)*1.6-.8)}else AU.buzz(0,180,900,0)}
 }
 function handOpen(){const h=G.hand;if(h.holding)return 0;if(h.snapT<0)return 1;const t=h.snapT;if(t<.05)return 1-t/.05;if(t<.3)return 0;if(t<.46)return (t-.3)/.16;return 1}
 function render(){

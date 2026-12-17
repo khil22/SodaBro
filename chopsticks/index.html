@@ -279,8 +279,8 @@ const STICKS=[
  {id:'neon',name:'Neon',c:['#ffffff','#7fe7ff','#2a8cff'],neon:'#38c8ff',lock:'neon',lockText:'3 perfect snaps in one game'},
 ];
 const DIFFS={
- normal:{id:'normal',name:'Apprentice',jp:'弟子',desc:'A fast fly that hates sudden moves. A guide ring shows your catch zone. Three lives.',speed:1.2,catchR:30,spookR:120,spookV:900,incense:14,lives:3,focusRate:.6,slow:.5,ring:true,mult:1.5,landK:1},
- hard:{id:'hard',name:'Master',jp:'師範',desc:'Lightning fast and skittish, with no guide ring. Stillness is everything. Three lives.',speed:1.55,catchR:23,spookR:170,spookV:560,incense:10,lives:3,focusRate:.45,slow:.42,ring:false,mult:2.5,landK:.75},
+ normal:{id:'normal',name:'Apprentice',jp:'弟子',desc:'A fast fly that hates sudden moves. A guide ring shows your catch zone. Five lives.',speed:1.2,catchR:30,spookR:120,spookV:900,incense:14,lives:5,focusRate:.6,slow:.5,ring:true,mult:1.5,landK:1},
+ hard:{id:'hard',name:'Master',jp:'師範',desc:'Lightning fast and skittish, with no guide ring. Stillness is everything. Five lives.',speed:1.55,catchR:23,spookR:170,spookV:560,incense:10,lives:5,focusRate:.45,slow:.42,ring:false,mult:2.5,landK:.75},
 };
 const DEMO={speed:1,landK:1};
 const TOD=[
@@ -432,7 +432,7 @@ const shadowCv=mkCanvas(10,10),sctx=shadowCv.getContext('2d');
 const G={state:'loading',W:1,H:1,dpr:1,u:1,hs:1,fs:1,t:0,tod:0,todTarget:0,
  mouse:{x:-999,y:-999,px:0,py:0,speed:0,vx:0,has:false},touch:false,tipX:0,tipY:0,handAng:.9,
  hand:{snapT:-1,holding:false},fly:null,away:[],demo:null,particles:[],texts:[],smoke:[],
- score:0,lives:3,maxLives:3,catches:0,level:1,streak:0,bestStreak:0,perfects:0,fastest:null,
+ score:0,lives:5,maxLives:5,catches:0,level:1,streak:0,bestStreak:0,perfects:0,fastest:null,
  focus:0,timeScale:1,hitStop:0,slowmo:0,shake:0,zoom:1,zoomC:{x:0,y:0},flash:0,flashCol:'255,60,40',
  incense:0,incenseMax:1,spawnT:0,releaseT:0,overT:0,newUnlocks:[],vig:null,introZ:1};
 const cfg=()=>({hand:Store.d.hand,skin:Store.d.skin,sticks:Store.d.sticks});

@@ -125,6 +125,26 @@ h1{font-family:var(--brush);font-weight:800;font-size:clamp(46px,9vw,96px);line-
 .unlocks{color:var(--red);font-weight:700;font-size:16px;margin-bottom:12px}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .row .btn.ghost{padding:11px 22px;font-size:17px}
+/* top scores */
+.post{margin:2px 0 14px}
+.prow{display:flex;gap:8px;justify-content:center;align-items:center}
+#nameIn{width:170px;padding:11px 16px;border-radius:999px;border:none;background:#fffdf8;box-shadow:inset 0 0 0 1.5px rgba(29,26,23,.35);font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-align:center;color:var(--ink);-webkit-user-select:text;user-select:text;outline:none}
+#nameIn:focus{box-shadow:inset 0 0 0 2px var(--gold)}
+#nameIn::placeholder{color:#a89884;letter-spacing:.14em}
+#btnPost{padding:11px 22px;font-size:17px}
+#btnPost:disabled{opacity:.55;cursor:default;transform:none}
+.poststat{font-size:15px;font-style:italic;color:#6b5b4b;margin-top:7px;min-height:19px}
+.lbtabs{display:flex;gap:10px;justify-content:center;margin:4px 0 14px}
+.lblist{background:rgba(29,26,23,.04);border-radius:14px;padding:6px;min-height:220px;display:flex;flex-direction:column;gap:2px;margin-bottom:18px}
+.lbrow{display:flex;align-items:center;padding:9px 14px;border-radius:10px}
+.lbrow:nth-child(odd){background:rgba(29,26,23,.05)}
+.lbrow .rk{width:40px;text-align:left;font-weight:700;font-size:17px;color:#7a6a58}
+.lbrow .nm{flex:1;text-align:left;font-weight:700;font-size:18px;letter-spacing:.12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .sc{font-family:var(--brush);font-weight:800;font-size:22px}
+.lbrow.me{box-shadow:inset 0 0 0 1.5px var(--red)}
+.lbmsg{margin:auto;font-style:italic;color:#6b5b4b;font-size:17px;line-height:1.6;padding:24px 10px}
+.titlelinks{margin-top:14px}
+.titlelinks .btn{padding:10px 26px;font-size:17px}
 @media (max-width:640px){
  .setup-head{padding:16px 16px 12px;gap:12px}
  .preview{width:100%;height:120px}
@@ -166,6 +186,7 @@ h1{font-family:var(--brush);font-weight:800;font-size:clamp(46px,9vw,96px);line-
     <p class="tag">One snap. One fly. Perfect calm.</p>
     <button class="btn primary" id="btnBegin">Begin</button>
     <div class="soundhint">♪ best with sound on</div>
+    <div class="titlelinks"><button class="btn ghost" id="btnBoardT">Top Scores</button></div>
     <div class="howto">Move slowly — <b>stillness</b> builds focus and slows time.<br>Click <b>once</b> to snap. Each fly gets one chance.<br>The fly is <b>fast</b>. Let it come to you.</div>
     <div class="titlebest" id="titleBest"></div>
   </div>
@@ -211,11 +232,29 @@ h1{font-family:var(--brush);font-weight:800;font-size:clamp(46px,9vw,96px);line-
       <div class="stat"><b id="stFast">–</b><span>Fastest catch</span></div>
     </div>
     <div class="unlocks" id="ovUnlocks"></div>
+    <div class="post" id="post">
+      <div class="prow"><input id="nameIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="NAME" aria-label="Your name"><button class="btn primary" id="btnPost">Post Score</button></div>
+      <div class="poststat" id="postStat"></div>
+    </div>
     <p class="proverb" id="ovProverb"></p>
     <div class="row"><button class="btn primary" id="btnAgain">Play Again</button></div>
-    <div class="row" style="margin-top:10px"><button class="btn ghost" id="btnGear">Change Gear</button><button class="btn ghost" id="btnShare">Share Score</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="btnGear">Change Gear</button><button class="btn ghost" id="btnBoardO">Top Scores</button><button class="btn ghost" id="btnShare">Share Score</button></div>
   </div>
 </div>
+
+<div id="board" class="screen">
+  <div class="panel mini">
+    <div class="rank-jp">番付</div>
+    <h2>Top Scores</h2>
+    <div class="lbtabs" id="lbTabs"></div>
+    <div class="lblist" id="lbList"><div class="lbmsg">Loading…</div></div>
+    <div class="row"><button class="btn primary" id="btnBoardPlay">Play</button><button class="btn ghost" id="btnBoardClose">Close</button></div>
+  </div>
+</div>
+
+<!-- Firebase (compat build) for Top Scores, same project as the SodaBro game -->
+<script src="https://www.gstatic.com/firebasejs/12.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore-compat.js"></script>
 
 <script>
 (()=>{
@@ -1085,10 +1124,10 @@ function gameOver(){
  $('#ovRank').textContent=rk[1];$('#ovJp').textContent=rk[2];$('#ovScore').textContent=G.score.toLocaleString();
  $('#ovBest').innerHTML=nb?'<span class="newbest">New personal best</span>':`<span style="font-style:italic;color:#6b5b4b">Best on ${D.name}: ${Math.max(prev,G.score).toLocaleString()}</span>`;
  $('#stCaught').textContent=G.catches;$('#stPerfect').textContent=G.perfects;$('#stStreak').textContent=G.bestStreak;$('#stFast').textContent=G.fastest===null?'–':G.fastest.toFixed(2)+'s';
- $('#ovUnlocks').innerHTML=G.newUnlocks.length?'Unlocked: '+G.newUnlocks.join(' · '):'';$('#ovProverb').textContent='“'+pick(PROVERBS)+'”';
+ prepPost();$('#ovUnlocks').innerHTML=G.newUnlocks.length?'Unlocked: '+G.newUnlocks.join(' · '):'';$('#ovProverb').textContent='“'+pick(PROVERBS)+'”';
 }
 function setState(s){G.state=s;document.body.className=s;
- for(const[id,st]of[['intro','intro'],['title','title'],['setup','setup'],['pause','paused'],['over','over'],['loader','loading']])$('#'+id).classList.toggle('show',s===st);
+ for(const[id,st]of[['intro','intro'],['title','title'],['setup','setup'],['pause','paused'],['over','over'],['board','board'],['loader','loading']])$('#'+id).classList.toggle('show',s===st);
  $('#hud').classList.toggle('show',s==='playing'||s==='paused');
  if(s==='title')refreshTitle();if(s==='setup')buildSetup();
  if(AU.ctx){if(s==='paused')AU.buzz(0,180,900,0)}
@@ -1289,6 +1328,7 @@ cv.addEventListener('pointerdown',e=>{G.touch=e.pointerType==='touch';if(G.touch
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 $('#intro').addEventListener('pointerdown',e=>{e.preventDefault();skipIntro()});
 window.addEventListener('keydown',e=>{
+ if(e.target&&e.target.tagName==='INPUT'){if(e.key==='Enter'){e.preventDefault();postScore()}return}
  if(G.state==='intro'){e.preventDefault();skipIntro();return}
  if(e.code==='Space'&&G.state==='playing'){e.preventDefault();snap()}
  else if(e.code==='Escape'||e.code==='KeyP'){if(G.state==='playing')setState('paused');else if(G.state==='paused')setState('playing')}
@@ -1314,6 +1354,51 @@ $('#btnGear').onclick=()=>{AU.tick();setState('setup')};
 $('#btnShare').onclick=async()=>{const D=diff(),txt=`I scored ${G.score.toLocaleString()} in Chopstick Zen (${D.name}) — caught ${G.catches} flies with one snap each. Can you stay calmer?`;
  try{if(navigator.share){await navigator.share({title:'Chopstick Zen',text:txt,url:location.href});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(txt+' '+location.href);toast('Copied to clipboard',1.4)}catch(e){toast('Share: '+location.href,2)}};
+
+/* ================= TOP SCORES (Firebase) ================= */
+// Same Firebase project as the SodaBro game, but Chopstick Zen keeps its own scores
+// at chopsticks/{apprentice|master}/scores. SodaBro's 'scores' collection is never touched.
+const FB_CONFIG={apiKey:"AIzaSyB1jXrzVBt64s3Q9p4ePIXOQiKH8ROl0A0",authDomain:"fizz-fall.firebaseapp.com",projectId:"fizz-fall",
+ storageBucket:"fizz-fall.firebasestorage.app",messagingSenderId:"522026655525",appId:"1:522026655525:web:64e13aa277c09dcd8344cc"};
+const BOARD_KEY={normal:'apprentice',hard:'master'};
+let fdb=null;
+try{if(window.firebase&&firebase.firestore){const app=firebase.apps.find(a=>a.name==='chopsticks')||firebase.initializeApp(FB_CONFIG,'chopsticks');fdb=app.firestore()}}
+catch(e){console.warn('Top Scores offline',e)}
+function boardCol(diffId){return fdb.collection('chopsticks').doc(BOARD_KEY[diffId]||'apprentice').collection('scores')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cleanName(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,8)}
+let posted=false,postedId=null,lastRun=null;
+function prepPost(){posted=false;postedId=null;lastRun={score:G.score,diff:diff().id};
+ const inp=$('#nameIn'),btn=$('#btnPost');inp.value=Store.d.name||'';btn.disabled=false;btn.textContent='Post Score';
+ const ok=fdb&&G.score>0;$('#post').style.display=G.score>0?'':'none';
+ $('#postStat').textContent=!fdb?'Top Scores are offline right now':ok?`Post your score to the ${diff().name} board`:''}
+function postScore(){if(posted||!lastRun||lastRun.score<=0)return;const st=$('#postStat'),btn=$('#btnPost'),inp=$('#nameIn');
+ const nm=cleanName(inp.value);inp.value=nm;if(!nm){st.textContent='Enter your name first';inp.focus();return}
+ if(!fdb){st.textContent='Top Scores are offline right now';return}
+ Store.d.name=nm;Store.save();btn.disabled=true;st.textContent='Saving…';inp.blur();
+ boardCol(lastRun.diff).add({name:nm,score:lastRun.score,ts:firebase.firestore.FieldValue.serverTimestamp()})
+  .then(ref=>{posted=true;postedId=ref.id;btn.textContent='Posted ✓';st.textContent='Score posted. Tap Top Scores to see it.';AU.select&&AU.select()})
+  .catch(err=>{console.warn('Score post failed',err);btn.disabled=false;st.textContent='Could not save your score. Try again later.'})}
+let boardDiff='normal',boardFrom='title';
+function buildTabs(){const t=$('#lbTabs');t.innerHTML='';
+ Object.values(DIFFS).forEach(D=>{const b=document.createElement('button');b.className='tg'+(D.id===boardDiff?' on':'');b.textContent=D.name;
+  b.onclick=()=>{if(boardDiff===D.id)return;AU.tick();boardDiff=D.id;buildTabs();loadBoard()};t.appendChild(b)})}
+function loadBoard(){const list=$('#lbList');
+ if(!fdb){list.innerHTML='<div class="lbmsg">Top Scores are unavailable.<br>Check your connection.</div>';return}
+ list.innerHTML='<div class="lbmsg">Loading…</div>';const want=boardDiff;
+ boardCol(want).orderBy('score','desc').limit(10).get().then(snap=>{if(want!==boardDiff)return;
+  if(snap.empty){list.innerHTML='<div class="lbmsg">No scores yet.<br>Be the first to post one.</div>';return}
+  let rows='',r=1;snap.forEach(doc=>{const d=doc.data(),badge=r===1?'🥇':r===2?'🥈':r===3?'🥉':r;
+   rows+=`<div class="lbrow${doc.id===postedId?' me':''}"><span class="rk">${badge}</span><span class="nm">${esc(String(d.name||'???').slice(0,8))}</span><span class="sc">${(Number(d.score)||0).toLocaleString()}</span></div>`;r++});
+  list.innerHTML=rows})
+ .catch(err=>{console.warn('Top Scores load failed',err);if(want===boardDiff)list.innerHTML='<div class="lbmsg">Could not load scores.<br>Try again later.</div>'})}
+function showBoard(){AU.init();AU.tick();boardFrom=G.state==='over'?'over':'title';boardDiff=diff().id;buildTabs();setState('board');loadBoard()}
+$('#btnBoardT').onclick=showBoard;$('#btnBoardO').onclick=showBoard;
+$('#btnBoardClose').onclick=()=>{AU.tick();setState(boardFrom)};
+$('#btnBoardPlay').onclick=()=>{AU.gong();if(boardFrom==='over')startGame();else setState('setup')};
+$('#btnPost').onclick=postScore;
+$('#nameIn').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'');if(v!==e.target.value)e.target.value=v});
+$('#nameIn').addEventListener('pointerdown',e=>e.stopPropagation());
 
 /* ================= BOOT ================= */
 function resize(){G.dpr=Math.min(window.devicePixelRatio||1,2);G.W=innerWidth;G.H=innerHeight;cv.width=Math.round(G.W*G.dpr);cv.height=Math.round(G.H*G.dpr);

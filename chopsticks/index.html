@@ -697,11 +697,11 @@ function shadeFill(c,M,y0,y1,dark,sil){
  c.strokeStyle=M.line;c.globalAlpha=.75;c.lineWidth=1.3;c.stroke();c.globalAlpha=1}
 function tintAny(col,f){if(col[0]==='#')return tint(col,f);const m=col.match(/[\d.]+/g).map(Number);return rgbS(f>=0?mixc(m,[255,255,255],f):mixc(m,[0,0,0],-f))}
 const FINGERS={
- index:[[270,-34],[212,-47],[166,-30],22,17],
- middle:[[276,-12],[222,-17],[184,-4],22,17],
- ring:[[282,10],[234,15],[208,25],21,16],
- pinky:[[288,30],[254,40],[236,40],17,13],
- thumb:[[338,-16],[284,-62],[222,-38],27,21],
+ index:[[270,-38],[216,-46],[162,-34],19,14],
+ middle:[[278,-15],[228,-18],[186,-8],19,14],
+ ring:[[282,5],[252,8],[242,25],19,16],
+ pinky:[[288,25],[266,28],[259,42],16,13],
+ thumb:[[338,-40],[296,-70],[246,-54],23,17],
 };
 function fingerGeo(name,H){const f=FINGERS[name];let p0=f[0],p1=f[1],p2=f[2];const k=H.short?.82:H.long?1.06:1;
  if(k!==1){p1=[p0[0]+(p1[0]-p0[0])*k,p0[1]+(p1[1]-p0[1])*k];p2=[p0[0]+(p2[0]-p0[0])*k,p0[1]+(p2[1]-p0[1])*k]}const fw=H.fw||1;return{P:[p0,p1,p2],w0:f[3]*fw,w1:f[4]*fw}}
@@ -721,7 +721,7 @@ function drawFinger(c,name,H,M,sil,dark){
   if(H.wrinkles){c.beginPath();c.arc(p.x+3,p.y-lerp(g.w0,g.w1,.5)*.12,lerp(g.w0,g.w1,.5)*.3,Math.PI*.2,Math.PI*.8);c.stroke();const p2=bez(g.P[0],g.P[1],g.P[2],.8);c.beginPath();c.arc(p2.x,p2.y-4,4,Math.PI*.2,Math.PI*.8);c.stroke()}c.globalAlpha=1}
  // nail / claw
  const nailable=H.type==='skin'||mat==='alien'||mat==='dragon';
- if(nailable&&name!=='pinky'&&name!=='ring'||(nailable&&dark===false&&name==='ring')){
+ if(nailable&&name!=='pinky'&&name!=='ring'){
   if(mat==='dragon'||mat==='alien'){c.save();c.translate(e.x,e.y);c.rotate(ta);c.fillStyle=mat==='dragon'?'#e8c14e':'#2a3a20';c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=.8;
    c.beginPath();c.moveTo(-g.w1*.2,-g.w1*.42);c.quadraticCurveTo(g.w1*.9,-g.w1*.5,g.w1*1.25,g.w1*.35);c.quadraticCurveTo(g.w1*.6,-g.w1*.05,-g.w1*.1,g.w1*.0);c.closePath();c.fill();c.stroke();c.restore()}
   else{const nl=H.long?.62:.46;c.save();c.translate(e.x,e.y);c.rotate(ta);c.translate(-g.w1*.12,-g.w1*.12);
@@ -730,7 +730,7 @@ function drawFinger(c,name,H,M,sil,dark){
  }
 }
 function drawPalm(c,H,M,sil){
- c.beginPath();c.moveTo(258,-48);c.bezierCurveTo(282,-68,332,-66,354,-44);c.bezierCurveTo(376,-20,378,24,356,46);c.bezierCurveTo(334,62,290,60,268,42);c.bezierCurveTo(250,24,246,-28,258,-48);c.closePath();
+ c.beginPath();c.moveTo(262,-50);c.bezierCurveTo(290,-60,330,-58,372,-46);c.bezierCurveTo(390,-20,390,24,376,44);c.bezierCurveTo(340,54,302,50,286,40);c.quadraticCurveTo(270,34,274,22);c.quadraticCurveTo(262,14,266,0);c.quadraticCurveTo(255,-8,260,-20);c.quadraticCurveTo(251,-34,262,-50);c.closePath();
  shadeFill(c,M,-66,60,false,sil);if(sil)return;
  c.save();c.clip();
  // knuckle highlights
@@ -808,13 +808,13 @@ function drawRig(c,x,y,ang,s,open,cf,sil){
  const top=stickGeom([0,-gp/2],[214,-27],360),bot=stickGeom([0,gp/2],[252,14],360);
  drawSleeve(c,H,H.type==='mitt'?{base:'#f2f2f2',shade:'#ccc',hi:'#fff',line:'#999'}:M,sil);
  if(H.type==='mitt'){drawStick(c,bot,S,sil,1);drawStick(c,top,S,sil,0);if(S.hinge)drawHinge(c,top,bot,sil);drawMitt(c,sil);c.restore();return}
- drawPalm(c,H,M,sil);
  drawFinger(c,'pinky',H,M,sil,true);drawFinger(c,'ring',H,M,sil,true);
- drawStick(c,bot,S,sil,1);
  drawFinger(c,'middle',H,M,sil,true);
+ drawFinger(c,'thumb',H,M,sil,false);
+ drawPalm(c,H,M,sil);
+ drawStick(c,bot,S,sil,1);
  drawStick(c,top,S,sil,0);if(S.hinge)drawHinge(c,top,bot,sil);
  drawFinger(c,'index',H,M,sil,false);
- drawFinger(c,'thumb',H,M,sil,false);
  if(!sil)drawAccessory(c,H);
  c.restore();
 }
@@ -864,20 +864,23 @@ function drawFly(c,f){
  const s=f.T.size*G.fs*1.6;c.save();c.translate(f.x,f.y);c.rotate(f.heading);
  const air=f.z>.25;
  // legs
- if(!air){c.strokeStyle='rgba(20,18,16,.85)';c.lineWidth=Math.max(.8,.9*s);const ll=6.5*s;
+ if(!air){c.strokeStyle='rgba(20,18,16,.8)';c.lineWidth=Math.max(.7,.6*s);const ll=6.5*s;
   for(const sd of[1,-1])for(const k of[-1,0,1]){c.beginPath();c.moveTo(1.5*s+k*2*s,sd*2*s);c.lineTo(1.5*s+k*4*s+ll*.3*k,sd*(2*s+ll*.55));c.lineTo(1.5*s+k*5*s+ll*.6*k,sd*(2*s+ll));c.stroke()}}
  // wings
  const wl=9*s,ww=3.8*s;
- if(air){for(const sd of[1,-1]){for(let k=0;k<3;k++){const a=sd*(.55+.55*Math.sin(f.wing+k*1.9));c.save();c.translate(-1*s,sd*2.5*s);c.rotate(a+Math.PI);c.fillStyle=`rgba(225,235,250,${k===0?.38:.15})`;c.beginPath();c.ellipse(wl*.55,0,wl*.6,ww,0,0,TAU);c.fill();c.restore()}}}
- else for(const sd of[1,-1]){c.save();c.translate(-1*s,sd*1.5*s);c.rotate(Math.PI-sd*.22);c.fillStyle='rgba(215,228,245,.5)';c.strokeStyle='rgba(60,60,70,.35)';c.lineWidth=.6;c.beginPath();c.ellipse(wl*.6,0,wl*.66,ww*.85,0,0,TAU);c.fill();c.stroke();c.beginPath();c.moveTo(0,0);c.lineTo(wl*1.1,0);c.moveTo(wl*.3,0);c.lineTo(wl*.9,ww*.6);c.stroke();c.restore()}
- // abdomen
- const g=c.createRadialGradient(-3*s,-1.5*s,.5,-4*s,0,7*s);g.addColorStop(0,'#6fb79c');g.addColorStop(.35,'#2c5e55');g.addColorStop(1,'#0c1614');
- c.fillStyle=g;c.beginPath();c.ellipse(-4*s,0,6.6*s,4.7*s,0,0,TAU);c.fill();c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=.6;for(let i=1;i<3;i++){c.beginPath();c.ellipse(-4*s+i*1.6*s,0,1.5*s,4.3*s,0,-Math.PI/2,Math.PI/2,true);c.stroke()}
+ if(air){for(const sd of[1,-1]){for(let k=0;k<3;k++){const a=sd*(.55+.55*Math.sin(f.wing+k*1.9));c.save();c.translate(-1*s,sd*2.5*s);c.rotate(a+Math.PI);c.fillStyle=`rgba(205,210,220,${k===0?.32:.12})`;c.beginPath();c.ellipse(wl*.55,0,wl*.6,ww,0,0,TAU);c.fill();c.restore()}}}
+ else for(const sd of[1,-1]){c.save();c.translate(-1*s,sd*1.5*s);c.rotate(Math.PI-sd*.22);c.fillStyle='rgba(200,205,215,.42)';c.strokeStyle='rgba(40,40,46,.3)';c.lineWidth=.6;c.beginPath();c.ellipse(wl*.6,0,wl*.66,ww*.85,0,0,TAU);c.fill();c.stroke();c.beginPath();c.moveTo(0,0);c.lineTo(wl*1.1,0);c.moveTo(wl*.3,0);c.lineTo(wl*.9,ww*.6);c.stroke();c.restore()}
+ // abdomen: plain black with a soft sheen
+ const g=c.createRadialGradient(-3*s,-1.6*s,.4,-4*s,0,6.6*s);g.addColorStop(0,'#5a5a60');g.addColorStop(.4,'#1d1d21');g.addColorStop(1,'#060607');
+ c.fillStyle=g;c.beginPath();c.ellipse(-3.6*s,0,5.6*s,4.1*s,0,0,TAU);c.fill();
  // thorax
- c.fillStyle='#2b2b2b';c.beginPath();c.ellipse(2.2*s,0,3.9*s,3.7*s,0,0,TAU);c.fill();c.strokeStyle='rgba(140,140,140,.45)';c.lineWidth=.8;for(const k of[-1.3,0,1.3]){c.beginPath();c.moveTo(.2*s,k*s);c.lineTo(4.4*s,k*s);c.stroke()}
- // head and eyes
- c.fillStyle='#1c1c1c';c.beginPath();c.ellipse(6.2*s,0,2.4*s,3.4*s,0,0,TAU);c.fill();
- for(const sd of[1,-1]){const eg=c.createRadialGradient(6.6*s-.4*s,sd*2.4*s-.5*s,.2,6.6*s,sd*2.4*s,2.3*s);eg.addColorStop(0,'#e2593b');eg.addColorStop(1,'#5a120a');c.fillStyle=eg;c.beginPath();c.arc(6.6*s,sd*2.4*s,2.25*s,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.arc(6.1*s,sd*2.4*s-.7*s,.55*s,0,TAU);c.fill()}
+ const gt=c.createRadialGradient(1.8*s,-1.2*s,.3,2.2*s,0,4*s);gt.addColorStop(0,'#4a4a50');gt.addColorStop(.5,'#18181b');gt.addColorStop(1,'#050506');
+ c.fillStyle=gt;c.beginPath();c.ellipse(2.2*s,0,3.6*s,3.4*s,0,0,TAU);c.fill();
+ // head and eyes: small, dark, with a tiny shine
+ c.fillStyle='#0d0d0f';c.beginPath();c.ellipse(5.9*s,0,2.2*s,3*s,0,0,TAU);c.fill();
+ for(const sd of[1,-1]){c.fillStyle='#2a1c1a';c.beginPath();c.arc(6.4*s,sd*1.9*s,1.6*s,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(6.1*s,sd*1.9*s-.5*s,.45*s,0,TAU);c.fill()}
+ // sheen
+ c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.ellipse(-4*s,-1.8*s,3*s,1*s,0,0,TAU);c.fill();
  c.restore();
 }
 
@@ -1073,7 +1076,7 @@ function drawMaster(c,closed){
  c.moveTo(-14,-338);c.arc(-29,-338,15,0,TAU);// hair tied in a bun
  polyPath(c,[[34,-306],[48,-292],[34,-288]]);// nose
  polyPath(c,[[18,-314],[46,-318],[58,-306],[50,-308],[20,-306]]);// long eyebrow
- smoothBlob(c,[[4,-284],[36,-292],[58,-262],[78,-220],[96,-166],[80,-178],[72,-160],[58,-212],[30,-256]]);// long beard
+ c.moveTo(28,-289);c.lineTo(47,-283);c.lineTo(42,-278);c.lineTo(37,-276);c.quadraticCurveTo(45,-271,44,-262);c.quadraticCurveTo(42,-250,34,-245);c.quadraticCurveTo(18,-249,6,-263);c.lineTo(10,-281);c.closePath();// short mustache and neat chin beard
  smoothBlob(c,[[-6,-232],[22,-226],[70,-170],[104,-134],[94,-116],[48,-146],[0,-190]]);// upper arm
  smoothBlob(c,[[90,-140],[112,-150],[140,-188],[176,-252],[190,-244],[166,-200],[158,-176],[154,-150],[140,-112],[118,-98],[98,-108],[86,-124]]);// forearm and wide sleeve
  c.moveTo(194,-244);c.arc(184,-244,11,0,TAU);// hand

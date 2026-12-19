@@ -1081,23 +1081,40 @@ let toastT=0;function toast(msg,dur=1.7,cls=''){const el=$('#toast');el.innerHTM
 function unlock(k,label){if(!Store.d.unlock[k]){Store.d.unlock[k]=1;Store.save();G.newUnlocks.push(label)}}
 function startGame(){
  AU.init();const D=diff();Object.assign(G,{score:0,lives:D.lives,maxLives:D.lives,catches:0,level:1,streak:0,bestStreak:0,perfects:0,fastest:null,focus:0,fly:null,away:[],particles:[],texts:[],
-  spawnT:2.2,releaseT:0,overT:0,newUnlocks:[],todTarget:0,hitStop:0,slowmo:0,shake:0,zoom:1,flash:0});
+  spawnT:2.2,releaseT:0,overT:0,newUnlocks:[],todTarget:0,hitStop:0,slowmo:0,shake:0,zoom:1,flash:0,pend:null,flyN:0,hint:{on:true,a:0,ring:1,snapped:false}});
  G.hand.snapT=-1;G.hand.holding=false;if(G.demo){G.demo.escape();G.away.push(G.demo);G.demo=null}
  if(!G.mouse.has){G.mouse.x=G.W*.55;G.mouse.y=G.H*.6}
  setState('playing');updateHUD();
  const first=!Store.d.games;toast(first?'Be still…<small>stillness builds focus and slows time</small>':'Breathe…',2.1);
 }
-function spawnFly(){const L=G.level,f=new Fly('fly');G.fly=f;const D=diff();
+function spawnFly(){const L=G.level,f=new Fly('fly');G.fly=f;G.flyN=(G.flyN||0)+1;const D=diff();
  G.incenseMax=Math.max(D.incense*.55,D.incense-(L-1)*.3);G.incense=G.incenseMax}
 function toAway(f){G.away.push(f);if(G.fly===f)G.fly=null}
 function snap(){
  if(G.state!=='playing'||G.hand.holding||(G.hand.snapT>=0&&G.hand.snapT<.42))return;
- G.hand.snapT=0;AU.snap();G.focus*=.4;
+ G.hand.snapT=0;AU.snap();G.focus*=.4;if(G.hint)G.hint.snapped=true;
  const f=G.fly;if(!f||!f.inPlay())return;
  const D=diff(),R=D.catchR*G.hs*f.T.catchK,d=Math.hypot(f.x-G.tipX,f.y-G.tipY);
  if(f.snapped)return;f.snapped=true;
- if(d<R)caught(f,d,R);else{f.escape();toAway(f);G.streak=0;dust(G.tipX,G.tipY);AU.miss();G.shake=.3;loseLife(pick(['Missed!','Too slow…','Whiff!','So close…']))}
+ if(d<R)caught(f,d,R);else if(G.ptrDown)G.pend={f,R,t:0};else missSnap(f);
 }
+// A press that keeps moving is a drag: the closed chopsticks still pinch the fly if they reach it quickly.
+function missSnap(f){G.pend=null;f.escape();toAway(f);G.streak=0;dust(G.tipX,G.tipY);AU.miss();G.shake=.3;loseLife(pick(['Missed!','Too slow…','Whiff!','So close…']))}
+function updPend(dtR){const p=G.pend;if(!p)return;p.t+=dtR;const f=p.f;
+ if(G.fly!==f||!f.inPlay()||G.hand.holding){G.pend=null;return}
+ const d=Math.hypot(f.x-G.tipX,f.y-G.tipY);if(d<p.R){G.pend=null;caught(f,d,p.R);return}
+ if(!G.ptrDown||p.t>.3)missSnap(f)}
+function drawHint(c){const h=G.hint;if(!h||h.a<.01)return;const u=G.fs,a=h.a;
+ const tx=G.handVis?G.tipX:G.W*.5,ty=G.handVis?G.tipY:G.H*.62;
+ if(h.ring>.01){const k=(G.t*1.1)%1,r0=(30+26*k)*G.hs;c.save();c.lineWidth=2.2*u;
+  c.strokeStyle=`rgba(255,246,222,${(.42*(1-k))*h.ring*a})`;c.beginPath();c.arc(tx,ty,r0,0,TAU);c.stroke();
+  c.strokeStyle=`rgba(255,246,222,${.22*h.ring*a})`;c.lineWidth=1.5*u;c.beginPath();c.arc(tx,ty,26*G.hs,0,TAU);c.stroke();c.restore()}
+ c.save();c.globalAlpha=a;c.font=`800 ${Math.round(clamp(30*u,22,40))}px 'Shippori Mincho',Georgia,serif`;c.textAlign='center';c.textBaseline='middle';
+ const y=G.H*.8;c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=14;c.fillStyle='#fff6e4';c.fillText("Tap. Don't chase.",G.W/2,y);c.restore()}
+function updHint(dtR){const h=G.hint;if(!h)return;
+ const want=G.state==='playing'&&h.on&&G.catches===0&&G.flyN<=1&&(G.fly||G.pend)?1:0;
+ h.a=lerp(h.a,want,1-Math.exp(-dtR*(want?4:6)));if(h.snapped)h.ring=Math.max(0,h.ring-dtR/.6);
+ if(!want&&(G.catches>0||G.flyN>1))h.on=false}
 function caught(f,d,R){
  const D=diff(),prec=clamp(1-d/R,0,1),perfect=prec>.68;
  G.streak++;G.bestStreak=Math.max(G.bestStreak,G.streak);G.catches++;if(perfect)G.perfects++;
@@ -1283,6 +1300,7 @@ function step(dtR){
   if(G.hitStop>0){G.hitStop-=dtR;ts=0}else if(G.slowmo>0){G.slowmo-=dtR;ts=Math.min(ts,lerp(1,.22,clamp(G.slowmo/.45,0,1)))}
   G.timeScale=ts;dt=dtR*ts;AU.focusFilter&&AU.ctx&&AU.focusFilter(G.focus*.55);
   if(G.hand.snapT>=0){G.hand.snapT+=dtR;if(G.hand.snapT>.46)G.hand.snapT=-1}
+  updPend(dtR);
   if(G.releaseT>0){G.releaseT-=dtR;if(G.releaseT<=0){const f=G.fly;if(f&&f.state==='caught'){f.state='released';f.age=0;f.speed=f.base*.8;f.heading=Math.atan2(f.y-G.H/2,f.x-G.W/2)+rnd(-.5,.5);toAway(f);addText(pick(['bzz!','free!','~♪']),G.tipX+20*G.fs,G.tipY-14*G.fs,'#ffffff',15)}
    G.hand.holding=false;G.hand.snapT=.3;G.spawnT=.9}}
   if(G.fly){G.fly.update(dt);if(G.fly&&G.fly.state!=='enter'&&G.fly.state!=='caught'){G.incense-=dt;if(G.incense<=0)timeout(G.fly)}}
@@ -1294,7 +1312,7 @@ function step(dtR){
  }
  for(const f of G.away)f.update(dt);G.away=G.away.filter(f=>!f.gone);
  updParticles(dt);for(const s of G.smoke)s.life+=dtR;G.smoke=G.smoke.filter(s=>s.life<s.max);
- G.shake=Math.max(0,G.shake-dtR);G.flash=Math.max(0,G.flash-dtR*2);G.zoom=lerp(G.zoom,1,1-Math.exp(-dtR*5));
+ updHint(dtR);G.shake=Math.max(0,G.shake-dtR);G.flash=Math.max(0,G.flash-dtR*2);G.zoom=lerp(G.zoom,1,1-Math.exp(-dtR*5));
 }
 function handOpen(){const h=G.hand;if(h.holding)return 0;if(h.snapT<0)return 1;const t=h.snapT;if(t<.05)return 1-t/.05;if(t<.3)return 0;if(t<.46)return (t-.3)/.16;return 1}
 function render(){
@@ -1317,14 +1335,19 @@ function render(){
  if(G.handVis)drawRig(c,G.tipX,G.tipY,G.handAng,G.hs,op,cfg(),false);
  drawParticles(c);
  c.restore();
- drawAtmos(c);drawTexts(c);drawHUDCanvas(c);
+ drawAtmos(c);drawTexts(c);drawHint(c);drawHUDCanvas(c);
 }
 
 /* ================= INPUT ================= */
 function setPtr(e){G.mouse.x=e.clientX;G.mouse.y=e.clientY;if(!G.mouse.has){G.mouse.px=e.clientX;G.mouse.py=e.clientY}G.mouse.has=true}
 cv.addEventListener('pointermove',e=>{G.touch=e.pointerType==='touch';setPtr(e)});
-cv.addEventListener('pointerdown',e=>{G.touch=e.pointerType==='touch';if(G.touch){G.mouse.x=G.mouse.px=e.clientX;G.mouse.y=G.mouse.py=e.clientY;G.mouse.has=true;G.tipX=e.clientX;G.tipY=e.clientY;G.focus=0}else setPtr(e);
- if(e.button!==undefined&&e.button>0)return;if(G.state==='playing'){e.preventDefault();snap()}});
+let lastDown=0;
+function pressAt(x,y,touch){G.touch=touch;if(touch){G.mouse.x=G.mouse.px=x;G.mouse.y=G.mouse.py=y;G.mouse.has=true;G.tipX=x;G.tipY=y;G.focus=0}else{G.mouse.x=x;G.mouse.y=y;if(!G.mouse.has){G.mouse.px=x;G.mouse.py=y}G.mouse.has=true}
+ G.ptrDown=true;const now=performance.now();if(now-lastDown<120)return;lastDown=now;if(G.state==='playing')snap()}
+cv.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button>0){setPtr(e);return}e.preventDefault();pressAt(e.clientX,e.clientY,e.pointerType==='touch')});
+cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(!t)return;if(G.state==='playing')e.preventDefault();pressAt(t.clientX,t.clientY,true)},{passive:false});
+cv.addEventListener('touchmove',e=>{const t=e.changedTouches[0];if(t&&G.state==='playing'){e.preventDefault();G.touch=true;G.mouse.x=t.clientX;G.mouse.y=t.clientY;G.mouse.has=true}},{passive:false});
+for(const ev of['pointerup','pointercancel','touchend','touchcancel','blur'])window.addEventListener(ev,()=>{G.ptrDown=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 $('#intro').addEventListener('pointerdown',e=>{e.preventDefault();skipIntro()});
 window.addEventListener('keydown',e=>{

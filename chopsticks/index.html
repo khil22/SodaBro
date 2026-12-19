@@ -187,7 +187,7 @@ h1{font-family:var(--brush);font-weight:800;font-size:clamp(46px,9vw,96px);line-
     <button class="btn primary" id="btnBegin">Begin</button>
     <div class="soundhint">♪ best with sound on</div>
     <div class="titlelinks"><button class="btn ghost" id="btnBoardT">Top Scores</button></div>
-    <div class="howto">Move slowly — <b>stillness</b> builds focus and slows time.<br>Click <b>once</b> to snap. Each fly gets one chance.<br>The fly is <b>fast</b>. Let it come to you.</div>
+    <div class="howto">Move slowly — <b>stillness</b> builds focus and slows time.<br>Click <b>once</b> to snap. On a phone, tap, or drag and let go.<br>Each fly gets one chance.<br>The fly is <b>fast</b>. Let it come to you.</div>
     <div class="titlebest" id="titleBest"></div>
   </div>
   <div class="credit">Crafted with Claude · sodabro.com</div>
@@ -1110,7 +1110,7 @@ function drawHint(c){const h=G.hint;if(!h||h.a<.01)return;const u=G.fs,a=h.a;
   c.strokeStyle=`rgba(255,246,222,${(.42*(1-k))*h.ring*a})`;c.beginPath();c.arc(tx,ty,r0,0,TAU);c.stroke();
   c.strokeStyle=`rgba(255,246,222,${.22*h.ring*a})`;c.lineWidth=1.5*u;c.beginPath();c.arc(tx,ty,26*G.hs,0,TAU);c.stroke();c.restore()}
  c.save();c.globalAlpha=a;c.font=`800 ${Math.round(clamp(30*u,22,40))}px 'Shippori Mincho',Georgia,serif`;c.textAlign='center';c.textBaseline='middle';
- const y=G.H*.8;c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=14;c.fillStyle='#fff6e4';c.fillText("Tap. Don't chase.",G.W/2,y);c.restore()}
+ const y=G.H*.8;c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=14;c.fillStyle='#fff6e4';c.fillText(G.touch?"Tap, or drag and let go.":"Tap. Don't chase.",G.W/2,y);c.restore()}
 function updHint(dtR){const h=G.hint;if(!h)return;
  const want=G.state==='playing'&&h.on&&G.catches===0&&G.flyN<=1&&(G.fly||G.pend)?1:0;
  h.a=lerp(h.a,want,1-Math.exp(-dtR*(want?4:6)));if(h.snapped)h.ring=Math.max(0,h.ring-dtR/.6);
@@ -1343,11 +1343,21 @@ function setPtr(e){G.mouse.x=e.clientX;G.mouse.y=e.clientY;if(!G.mouse.has){G.mo
 cv.addEventListener('pointermove',e=>{G.touch=e.pointerType==='touch';setPtr(e)});
 let lastDown=0;
 function pressAt(x,y,touch){G.touch=touch;if(touch){G.mouse.x=G.mouse.px=x;G.mouse.y=G.mouse.py=y;G.mouse.has=true;G.tipX=x;G.tipY=y;G.focus=0}else{G.mouse.x=x;G.mouse.y=y;if(!G.mouse.has){G.mouse.px=x;G.mouse.py=y}G.mouse.has=true}
- G.ptrDown=true;const now=performance.now();if(now-lastDown<120)return;lastDown=now;if(G.state==='playing')snap()}
+ G.ptrDown=true;
+ // Touch: the chopsticks follow the finger and snap when it lifts, so a quick tap and a drag both work.
+ if(touch){G.touchHold=true;return}
+ const now=performance.now();if(now-lastDown<120)return;lastDown=now;if(G.state==='playing')snap()}
+let lastUp=0;
+function releaseAt(x,y){G.ptrDown=false;if(!G.touchHold)return;G.touchHold=false;
+ const now=performance.now();if(now-lastUp<120)return;lastUp=now;
+ if(x!=null){G.mouse.x=x;G.mouse.y=y;G.tipX=x;G.tipY=y}if(G.state==='playing')snap()}
+function cancelPress(){G.ptrDown=false;G.touchHold=false}
 cv.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button>0){setPtr(e);return}e.preventDefault();pressAt(e.clientX,e.clientY,e.pointerType==='touch')});
 cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(!t)return;if(G.state==='playing')e.preventDefault();pressAt(t.clientX,t.clientY,true)},{passive:false});
 cv.addEventListener('touchmove',e=>{const t=e.changedTouches[0];if(t&&G.state==='playing'){e.preventDefault();G.touch=true;G.mouse.x=t.clientX;G.mouse.y=t.clientY;G.mouse.has=true}},{passive:false});
-for(const ev of['pointerup','pointercancel','touchend','touchcancel','blur'])window.addEventListener(ev,()=>{G.ptrDown=false});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')releaseAt(e.clientX,e.clientY);else G.ptrDown=false});
+window.addEventListener('touchend',e=>{const t=e.changedTouches&&e.changedTouches[0];releaseAt(t?t.clientX:null,t?t.clientY:null)});
+for(const ev of['pointercancel','touchcancel','blur'])window.addEventListener(ev,cancelPress);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 $('#intro').addEventListener('pointerdown',e=>{e.preventDefault();skipIntro()});
 window.addEventListener('keydown',e=>{
